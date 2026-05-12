@@ -1,0 +1,402 @@
+<!DOCTYPE html>
+<html>
+<head>
+<title>ReviewLens — AI Review Analyzer &amp; Summarizer</title>
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@700;900&family=Plus+Jakarta+Sans:wght@300;400;500;600&display=swap" rel="stylesheet">
+
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --bg: #f5f7f2;
+    --white: #ffffff;
+    --forest: #1a4731;
+    --forest-mid: #256347;
+    --forest-light: #3a8c62;
+    --mint: #d4ede1;
+    --mint-deep: #b4dcc8;
+    --red: #c0392b;
+    --text: #1a2e1f;
+    --text-mid: #4a6155;
+    --text-muted: #8da898;
+    --border: #dce8e1;
+    --shadow: 0 2px 16px rgba(26,71,49,0.08);
+    --shadow-md: 0 6px 32px rgba(26,71,49,0.13);
+  }
+
+  body {
+    font-family: 'Plus Jakarta Sans', sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    padding: 48px 20px 80px;
+    position: relative;
+  }
+
+  body::before {
+    content: '';
+    position: fixed;
+    top: 0; left: 0; right: 0;
+    height: 4px;
+    background: linear-gradient(90deg, var(--forest), var(--forest-light), var(--forest));
+    z-index: 100;
+  }
+
+  .bg-deco {
+    position: fixed;
+    top: -80px; right: -80px;
+    width: 420px; height: 420px;
+    background: radial-gradient(ellipse, rgba(58,140,98,0.07) 0%, transparent 70%);
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  .container { position: relative; z-index: 1; max-width: 760px; margin: 0 auto; }
+
+  .header { margin-bottom: 48px; }
+
+  .header h1 {
+    font-family: 'Playfair Display', serif;
+    font-size: clamp(44px, 8vw, 72px);
+    font-weight: 900;
+    line-height: 1;
+    color: var(--forest);
+    letter-spacing: -2px;
+    margin-bottom: 12px;
+  }
+
+  .header-subtitle {
+    font-size: 15px;
+    font-weight: 600;
+    letter-spacing: 3px;
+    text-transform: uppercase;
+    color: var(--forest-light);
+    margin-bottom: 20px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+
+  .header-subtitle::after {
+    content: '';
+    flex: 0 0 36px;
+    height: 1.5px;
+    background: var(--forest-light);
+    border-radius: 2px;
+    opacity: 0.45;
+  }
+
+  .header-tagline {
+    font-family: 'Playfair Display', serif;
+    font-size: clamp(24px, 4vw, 34px);
+    color: var(--text-mid);
+    font-style: italic;
+    margin-bottom: 14px;
+    letter-spacing: -0.3px;
+  }
+
+  .header p { font-size: 15px; color: var(--forest-light); font-weight: 500; letter-spacing: 0.1px; max-width: 460px; line-height: 1.6; }
+
+
+
+  .card {
+    background: var(--white);
+    border: 1px solid var(--border);
+    border-radius: 18px;
+    padding: 22px 24px;
+    margin-bottom: 14px;
+    box-shadow: var(--shadow);
+    transition: box-shadow 0.25s, transform 0.25s;
+  }
+  .card:hover { box-shadow: var(--shadow-md); transform: translateY(-1px); }
+
+  .card-label { font-size: 11px; font-weight: 700; letter-spacing: 2.5px; text-transform: uppercase; color: var(--text-mid); margin-bottom: 12px; }
+
+  .input-row { display: flex; gap: 10px; align-items: center; }
+
+  input[type="text"] {
+    flex: 1;
+    background: var(--bg);
+    border: 1.5px solid var(--border);
+    border-radius: 10px;
+    padding: 11px 15px;
+    color: var(--text);
+    font-family: 'Plus Jakarta Sans', sans-serif;
+    font-size: 14px;
+    outline: none;
+    transition: border-color 0.2s, box-shadow 0.2s;
+  }
+  input[type="text"]::placeholder { color: var(--text-muted); }
+  input[type="text"]:focus { border-color: var(--forest-light); box-shadow: 0 0 0 3px rgba(58,140,98,0.1); background: #fff; }
+
+  textarea {
+    width: 100%;
+    background: var(--bg);
+    border: 1.5px solid var(--border);
+    border-radius: 10px;
+    padding: 13px 15px;
+    color: var(--text);
+    font-family: 'Plus Jakarta Sans', sans-serif;
+    font-size: 14px;
+    resize: vertical;
+    min-height: 88px;
+    outline: none;
+    transition: border-color 0.2s, box-shadow 0.2s;
+  }
+  textarea::placeholder { color: var(--text-muted); }
+  textarea:focus { border-color: var(--forest-light); box-shadow: 0 0 0 3px rgba(58,140,98,0.1); background: #fff; }
+
+  button { font-family: 'Plus Jakarta Sans', sans-serif; font-weight: 600; font-size: 13px; padding: 11px 20px; border: none; border-radius: 10px; cursor: pointer; transition: all 0.2s; white-space: nowrap; }
+
+  .btn-primary { background: var(--forest); color: #fff; }
+  .btn-primary:hover { background: var(--forest-mid); transform: translateY(-1px); box-shadow: 0 5px 18px rgba(26,71,49,0.25); }
+
+  .btn-outline { background: transparent; color: var(--forest); border: 1.5px solid var(--forest); }
+  .btn-outline:hover { background: var(--mint); transform: translateY(-1px); }
+
+  .btn-full { width: 100%; padding: 14px; font-size: 14px; background: var(--forest); color: #fff; border-radius: 12px; margin-top: 10px; }
+  .btn-full:hover { background: var(--forest-mid); transform: translateY(-2px); box-shadow: 0 8px 28px rgba(26,71,49,0.28); }
+
+  .section-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 14px; padding-bottom: 12px; border-bottom: 1.5px solid var(--border); }
+  .section-header h3 { font-family: 'Playfair Display', serif; font-size: 17px; font-weight: 700; color: var(--forest); }
+  .count-pill { background: var(--mint); color: var(--forest-mid); font-size: 12px; font-weight: 600; padding: 4px 10px; border-radius: 100px; }
+
+  .review-list { max-height: 230px; overflow-y: auto; padding-right: 4px; }
+  .review-list::-webkit-scrollbar { width: 3px; }
+  .review-list::-webkit-scrollbar-track { background: var(--bg); border-radius: 4px; }
+  .review-list::-webkit-scrollbar-thumb { background: var(--mint-deep); border-radius: 4px; }
+  .review-list ul { list-style: none; }
+  .review-list li { padding: 9px 13px; border-radius: 8px; font-size: 13.5px; line-height: 1.55; color: var(--text-mid); margin-bottom: 5px; background: var(--bg); border-left: 2.5px solid transparent; transition: border-color 0.2s, color 0.2s; }
+  .review-list li:hover { border-left-color: var(--forest-light); color: var(--text); }
+  .empty-state { text-align: center; padding: 28px; color: var(--text-muted); font-size: 14px; }
+
+  .divider { display: flex; align-items: center; gap: 14px; margin: 24px 0; }
+  .divider::before, .divider::after { content: ''; flex: 1; height: 1px; background: var(--border); }
+  .divider span { font-size: 11px; font-weight: 600; letter-spacing: 2px; text-transform: uppercase; color: var(--text-muted); }
+
+  .stats-grid { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 12px; margin-bottom: 14px; }
+
+  .stat-card { background: var(--white); border: 1px solid var(--border); border-radius: 16px; padding: 20px 16px 18px; text-align: center; box-shadow: var(--shadow); position: relative; overflow: hidden; transition: transform 0.2s, box-shadow 0.2s; }
+  .stat-card:hover { transform: translateY(-2px); box-shadow: var(--shadow-md); }
+  .stat-card::after { content: ''; position: absolute; top: 0; left: 0; right: 0; height: 3px; border-radius: 16px 16px 0 0; }
+  .stat-total::after { background: linear-gradient(90deg, var(--forest), var(--forest-light)); }
+  .stat-pos::after { background: linear-gradient(90deg, #16a34a, #4ade80); }
+  .stat-neg::after { background: linear-gradient(90deg, #b91c1c, var(--red)); }
+  .stat-icon { font-size: 20px; margin-bottom: 6px; display: block; }
+  .stat-number { font-family: 'Playfair Display', serif; font-size: 40px; font-weight: 900; line-height: 1; margin-bottom: 5px; letter-spacing: -1px; }
+  .stat-total .stat-number { color: var(--forest); }
+  .stat-pos .stat-number { color: #16a34a; }
+  .stat-neg .stat-number { color: var(--red); }
+  .stat-label { font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: 1.5px; color: var(--text-muted); }
+
+  .chart-wrapper { display: flex; align-items: center; gap: 28px; flex-wrap: wrap; }
+  .chart-canvas-wrap { flex: 0 0 220px; height: 220px; }
+  .chart-legend { flex: 1; min-width: 160px; }
+  .legend-item { display: flex; align-items: center; gap: 14px; margin-bottom: 14px; padding: 14px 16px; background: var(--bg); border-radius: 12px; border: 1px solid var(--border); }
+  .legend-color { width: 10px; height: 42px; border-radius: 6px; flex-shrink: 0; }
+  .legend-info { flex: 1; }
+  .legend-name { font-size: 11px; font-weight: 600; letter-spacing: 1.5px; text-transform: uppercase; color: var(--text-muted); margin-bottom: 2px; }
+  .legend-value { font-family: 'Playfair Display', serif; font-size: 26px; font-weight: 700; color: var(--text); line-height: 1; }
+  .legend-pct { font-size: 12px; font-weight: 600; padding: 3px 9px; border-radius: 100px; }
+
+  .summary-box { background: var(--forest); border-radius: 18px; padding: 28px; position: relative; overflow: hidden; margin-top: 4px; box-shadow: var(--shadow-md); }
+  .summary-box::before { content: '"'; position: absolute; top: -10px; right: 20px; font-family: 'Playfair Display', serif; font-size: 120px; color: rgba(255,255,255,0.06); line-height: 1; pointer-events: none; }
+  .summary-box h3 { font-family: 'Plus Jakarta Sans', sans-serif; font-size: 10px; font-weight: 600; letter-spacing: 3px; text-transform: uppercase; color: var(--mint-deep); margin-bottom: 12px; }
+  .summary-box p { font-size: 15px; line-height: 1.8; color: rgba(255,255,255,0.85); font-weight: 300; }
+
+  @keyframes fadeUp { from { opacity: 0; transform: translateY(18px); } to { opacity: 1; transform: translateY(0); } }
+  .card, .stats-grid, .summary-box, .header { animation: fadeUp 0.5s ease both; }
+  .header { animation-delay: 0s; }
+  .card:nth-child(1) { animation-delay: 0.07s; }
+  .card:nth-child(2) { animation-delay: 0.12s; }
+  .card:nth-child(3) { animation-delay: 0.17s; }
+  .card:nth-child(4) { animation-delay: 0.22s; }
+  .stats-grid { animation-delay: 0.26s; }
+  .card-chart { animation-delay: 0.3s; }
+  .summary-box { animation-delay: 0.34s; }
+</style>
+</head>
+
+<body>
+<div class="bg-deco"></div>
+<div class="container">
+
+  <!-- HEADER -->
+  <div class="header">
+    <h1>ReviewLens</h1>
+    <div class="header-subtitle">AI Review Analyzer &amp; Summarizer</div>
+    <div class="header-tagline"><em>Analyze Any Review, Instantly</em></div>
+    <p>Extract, analyze, and summarize any kind of review — products, apps, places, services &amp; more</p>
+  </div>
+
+  <!-- SEARCH -->
+  <div class="card">
+    <div class="card-label">Find Anything</div>
+    <form action="https://www.google.com/search" method="get" target="_blank">
+      <div class="input-row">
+        <input type="text" name="q" placeholder="Search for anything to find review links...">
+        <button type="submit" class="btn-primary">Search</button>
+      </div>
+    </form>
+  </div>
+
+  <!-- URL SCRAPING -->
+  <div class="card">
+    <div class="card-label">Extract from URL</div>
+    <form action="/add_review" method="post">
+      <div class="input-row">
+        <input type="text" name="review" placeholder="Paste any review page URL — Amazon, Play Store, Yelp, etc.">
+        <button type="submit" class="btn-outline">Extract</button>
+      </div>
+    </form>
+  </div>
+
+  <!-- MANUAL -->
+  <div class="card">
+    <div class="card-label">Manual Input</div>
+    <form action="/add_review" method="post">
+      <textarea name="review" placeholder="Or paste reviews manually, one per line..."></textarea>
+      <button type="submit" class="btn-full">Add Reviews</button>
+    </form>
+  </div>
+
+  <div class="divider"><span>Reviews</span></div>
+
+  <!-- REVIEW LIST -->
+  <div class="card">
+    <div class="section-header">
+      <h3>Extracted Reviews</h3>
+      {% if reviews %}<span class="count-pill">{{ reviews|length }} loaded</span>{% endif %}
+    </div>
+    <div class="review-list">
+      {% if reviews %}
+      <ul>
+        {% for r in reviews %}
+        <li>{{ r }}</li>
+        {% endfor %}
+      </ul>
+      {% else %}
+      <div class="empty-state">No reviews loaded yet — extract or paste some above</div>
+      {% endif %}
+    </div>
+    {% if reviews %}
+    <form action="/summarize" method="post">
+      <button type="submit" class="btn-full">⚡ Analyze &amp; Summarize Reviews</button>
+    </form>
+    {% endif %}
+  </div>
+
+  <!-- STATS -->
+  {% if counts %}
+  <div class="stats-grid">
+    <div class="stat-card stat-total">
+      <span class="stat-icon">📊</span>
+      <div class="stat-number">{{ counts.pos + counts.neg }}</div>
+      <div class="stat-label">Total Analyzed</div>
+    </div>
+    <div class="stat-card stat-pos">
+      <span class="stat-icon">✓</span>
+      <div class="stat-number">{{ counts.pos }}</div>
+      <div class="stat-label">Positive</div>
+    </div>
+    <div class="stat-card stat-neg">
+      <span class="stat-icon">✕</span>
+      <div class="stat-number">{{ counts.neg }}</div>
+      <div class="stat-label">Negative</div>
+    </div>
+  </div>
+
+  <!-- CHART -->
+  <div class="card card-chart">
+    <div class="card-label">Sentiment Breakdown</div>
+    <div class="chart-wrapper">
+      <div class="chart-canvas-wrap">
+        <canvas id="sentimentChart"
+                data-pos="{{ counts.pos }}"
+                data-neg="{{ counts.neg }}">
+        </canvas>
+      </div>
+      <div class="chart-legend">
+        <div class="legend-item">
+          <div class="legend-color" style="background:#16a34a;"></div>
+          <div class="legend-info">
+            <div class="legend-name">Positive</div>
+            <div class="legend-value">{{ counts.pos }}</div>
+          </div>
+          <span class="legend-pct" id="posPct" style="background:#dcfce7;color:#16a34a;"></span>
+        </div>
+        <div class="legend-item">
+          <div class="legend-color" style="background:#c0392b;"></div>
+          <div class="legend-info">
+            <div class="legend-name">Negative</div>
+            <div class="legend-value">{{ counts.neg }}</div>
+          </div>
+          <span class="legend-pct" id="negPct" style="background:#fee2e2;color:#c0392b;"></span>
+        </div>
+      </div>
+    </div>
+  </div>
+  {% endif %}
+
+  <!-- SUMMARY -->
+  {% if summary %}
+  <div class="summary-box">
+    <h3>AI Conclusion</h3>
+    <p>{{ summary }}</p>
+  </div>
+  {% endif %}
+
+</div>
+
+{% if counts %}
+<script>
+  const canvas = document.getElementById('sentimentChart');
+  const pos = Number(canvas.dataset.pos) || 0;
+  const neg = Number(canvas.dataset.neg) || 0;
+  const total = pos + neg;
+
+  if (total > 0) {
+    document.getElementById('posPct').textContent = Math.round(pos / total * 100) + '%';
+    document.getElementById('negPct').textContent = Math.round(neg / total * 100) + '%';
+  }
+
+  new Chart(canvas.getContext('2d'), {
+    type: 'pie',
+    data: {
+      labels: ['Positive', 'Negative'],
+      datasets: [{
+        data: [pos, neg],
+        backgroundColor: ['#16a34a', '#c0392b'],
+        borderColor: ['#ffffff', '#ffffff'],
+        borderWidth: 3,
+        hoverOffset: 10
+      }]
+    },
+    options: {
+      responsive: true,
+      maintainAspectRatio: false,
+      plugins: {
+        legend: { display: false },
+        tooltip: {
+          backgroundColor: '#1a4731',
+          borderColor: '#3a8c62',
+          borderWidth: 1,
+          titleColor: '#b4dcc8',
+          bodyColor: '#ffffff',
+          titleFont: { family: 'Plus Jakarta Sans', weight: '600', size: 12 },
+          bodyFont: { family: 'Plus Jakarta Sans', size: 13 },
+          padding: 12,
+          callbacks: {
+            label: ctx => `  ${ctx.parsed} reviews  (${total > 0 ? Math.round(ctx.parsed / total * 100) : 0}%)`
+          }
+        }
+      }
+    }
+  });
+</script>
+{% endif %}
+
+</body>
+</html>
